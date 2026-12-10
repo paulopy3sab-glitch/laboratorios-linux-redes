@@ -28,6 +28,16 @@ Consulte o artigo completo publicado no Blog:
 
 [Aplicação PHP do WSL2 para rede local](https://programadorbasic.blogspot.com/2026/12/aplicacao-php-do-wsl2-para-rede-local.html)
 
+## 5. Evidências dos testes
+
+### Acesso pela rede local
+
+![Acesso pela rede local](imagens/Aplicacao-Bidu.jpg)
+
+### Acesso pelo Tailscale
+
+![Acesso pelo Tailscale](imagens/Aplicacao-Bidu-VPN.jpg)
+
 ## 5. Próximas etapas
 
 - Investigar a falha de acesso HTTP pelo computador SMIRNA.
