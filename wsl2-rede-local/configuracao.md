@@ -160,3 +160,34 @@ As capturas de tela dos experimentos estão disponíveis na pasta `imagens/`.
 Artigo original publicado no Blog:
 
 [Aplicação PHP do WSL2 para rede local](https://programadorbasic.blogspot.com/2026/12/aplicacao-php-do-wsl2-para-rede-local.html)
+## 8. Resultados alcançados
+
+Os experimentos permitiram validar diferentes aspectos da comunicação entre o Windows, o Debian WSL2 e outros computadores.
+
+| Experimento | Resultado |
+|---|---|
+| Apache no Debian WSL2 | Funcionando |
+| Port Proxy do Windows | Funcionando |
+| Acesso pelo TOBI | Validado |
+| Acesso pelo BIDU na rede local | Validado |
+| Acesso pelo Tailscale à raiz do Apache | Validado |
+| Acesso HTTP pelo SMIRNA | Pendente |
+| Acesso à aplicação GETAR pelo Tailscale | Pendente |
+
+O laboratório demonstrou a possibilidade de disponibilizar serviços executados no WSL2 para outros computadores, utilizando recursos nativos do Windows e uma VPN privada.
+
+## 9. Conclusão
+
+A experiência permitiu aprofundar conhecimentos sobre virtualização leve com WSL2, serviços Linux, encaminhamento de portas, firewall e conectividade entre computadores.
+
+Além da configuração técnica, os testes demonstraram a importância de analisar separadamente as diferentes camadas de comunicação, evitando concluir que uma conexão TCP bem-sucedida representa necessariamente o funcionamento completo de uma aplicação HTTP.
+
+Os resultados obtidos servirão de base para novos experimentos relacionados à administração de infraestrutura Linux e redes.
+
+## 10. Próximas etapas
+
+- Investigar a falha de comunicação HTTP no SMIRNA.
+- Validar o acesso completo à aplicação GETAR pelo Tailscale.
+- Automatizar a atualização do endereço IP do WSL2 no Port Proxy.
+- Investigar a persistência das configurações após reinicializações.
+- Aprofundar os controles de segurança do ambiente.
