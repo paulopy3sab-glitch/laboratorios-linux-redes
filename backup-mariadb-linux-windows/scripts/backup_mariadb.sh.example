@@ -1,0 +1,65 @@
+#!/bin/bash
+#
+# Exemplo de backup MariaDB Linux -> Windows por SSH/SCP.
+# Ajuste os caminhos, o banco e o destino antes de utilizar.
+# Este arquivo e um exemplo: nao o execute sem personaliza-lo.
+
+set -u
+
+DIRETORIO="/home/USUARIO/backup"
+MYSQL_CNF="/home/USUARIO/.my.cnf"
+BANCO="NOME_DO_BANCO"
+DESTINO="USUARIO_WINDOWS@HOST_WINDOWS:E:/backup/diretorio/"
+
+DATA=$(date +"%Y%m%d_%H%M%S")
+ARQUIVO="$DIRETORIO/${BANCO}_${DATA}.sql"
+ARQUIVO_COMPACTADO="$DIRETORIO/${BANCO}_${DATA}.tar.gz"
+
+log() {
+    echo "$(date '+%d-%m-%Y %H:%M:%S') - $1"
+}
+
+log "Iniciando backup de $BANCO."
+
+# 1. Exporta o banco. Se falhar, nao continua.
+if ! mysqldump --defaults-extra-file="$MYSQL_CNF" "$BANCO" > "$ARQUIVO"; then
+    log "ERRO: falha ao gerar o dump."
+    rm -f "$ARQUIVO"
+    exit 1
+fi
+
+log "Dump realizado: $ARQUIVO"
+
+# 2. Compacta o SQL.
+if ! tar -czf "$ARQUIVO_COMPACTADO" -C "$DIRETORIO" "$(basename "$ARQUIVO")"; then
+    log "ERRO: falha na compactacao."
+    rm -f "$ARQUIVO_COMPACTADO"
+    exit 1
+fi
+
+log "Compactacao concluida: $ARQUIVO_COMPACTADO"
+
+# 3. Confere se o arquivo TAR.GZ pode ser lido.
+if ! tar -tzf "$ARQUIVO_COMPACTADO" > /dev/null; then
+    log "ERRO: arquivo compactado invalido."
+    rm -f "$ARQUIVO_COMPACTADO"
+    exit 1
+fi
+
+# 4. Remove o SQL somente depois da compactacao validada.
+rm -f "$ARQUIVO"
+
+# 5. Envia o arquivo ao Windows. Em caso de falha, preserva a copia local.
+if ! scp "$ARQUIVO_COMPACTADO" "$DESTINO"; then
+    log "ERRO: transferencia para o destino remoto falhou."
+    log "Backup local preservado: $ARQUIVO_COMPACTADO"
+    exit 1
+fi
+
+log "Transferencia remota concluida."
+
+# 6. Limpa backups locais com mais de 15 dias.
+find "$DIRETORIO" -type f -name "${BANCO}_*.tar.gz" -mtime +15 -delete
+
+log "Limpeza de backups antigos concluida."
+log "Backup finalizado com sucesso."
