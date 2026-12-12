@@ -30,7 +30,7 @@ Consulte o artigo completo publicado no Blog:
 
 ## 5. Evidências dos testes
 ### Visão completa do cenário
-![Visao completa do cenario](imagens/Aplicação-Bidu-completo.jpg)
+![Visao completa do cenario](imagens/Aplicacao-Bidu-completo.jpg)
 
 ### Acesso pela rede local
 
