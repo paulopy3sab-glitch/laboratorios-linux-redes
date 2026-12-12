@@ -1,0 +1,245 @@
+# Laboratório 02 — Backup automatizado do MariaDB entre Linux e Windows
+
+## 1. Objetivo
+
+Implementar e documentar uma rotina de backup do banco de dados MariaDB executado em um servidor Debian 13, com armazenamento local e cópia automática para um computador Windows 10 por meio de SSH e SCP.
+
+O laboratório registra uma solução desenvolvida e testada no ambiente PERGAMO (servidor Linux) e TOBI (computador Windows). Os nomes identificam os equipamentos do ambiente original; endereços de rede e credenciais foram omitidos para permitir a publicação segura.
+
+## 2. Arquitetura do ambiente
+
+| Função | Sistema / tecnologia |
+|---|---|
+| Servidor de banco de dados | Debian 13 |
+| Banco de dados | MariaDB 11.8 |
+| Cliente de backup | `mysqldump` |
+| Automação | Bash |
+| Agendamento | cron |
+| Transferência | OpenSSH / SCP |
+| Destino da cópia | Windows 10 com OpenSSH Server |
+| Autenticação remota | Chave pública Ed25519 |
+
+### Fluxo do backup
+
+1. O cron inicia o script no servidor Debian.
+2. O `mysqldump` exporta o banco de dados.
+3. O arquivo SQL é compactado em formato TAR.GZ.
+4. O conteúdo do arquivo compactado é verificado com `tar -tzf`.
+5. O arquivo SQL temporário é removido após a compactação validada.
+6. O arquivo TAR.GZ é enviado ao Windows por SCP.
+7. Somente após a transferência bem-sucedida, são removidos os arquivos locais que ultrapassam o período de retenção configurado.
+
+Se o dump, a compactação ou a transferência falhar, o script registra o erro e interrompe o processo. Se a transferência falhar, o arquivo compactado permanece no servidor Linux.
+
+## 3. Preparação das credenciais MariaDB
+
+Para não manter a senha do banco diretamente no script, foi utilizado um arquivo de opções do cliente MariaDB no diretório pessoal do usuário que executa o cron.
+
+Exemplo de `~/.my.cnf`:
+
+```ini
+[client]
+user=USUARIO_DO_BANCO
+password="SENHA_DO_BANCO"
+host=localhost
+```
+
+As aspas duplas foram necessárias no ambiente original porque a senha continha caractere especial. A sintaxe deve ser ajustada caso a senha contenha aspas ou barras invertidas.
+
+Restringir o acesso ao arquivo:
+
+```bash
+chmod 600 ~/.my.cnf
+```
+
+O proprietário deve ser o próprio usuário que executa o backup. O arquivo não deve ser incluído no Git.
+
+Teste de autenticação:
+
+```bash
+mysql --defaults-extra-file=/home/USUARIO/.my.cnf \
+  -e "SELECT USER(), CURRENT_USER();"
+```
+
+Teste de exportação:
+
+```bash
+mysqldump --defaults-extra-file=/home/USUARIO/.my.cnf NOME_DO_BANCO \
+  > /tmp/teste_backup.sql
+```
+
+Após conferir o resultado, remover o arquivo temporário:
+
+```bash
+rm /tmp/teste_backup.sql
+```
+
+## 4. Configuração do SSH entre Linux e Windows
+
+A transferência automática utiliza autenticação por chave pública, evitando a necessidade de digitar a senha do Windows a cada execução.
+
+### 4.1. Chave do cliente Linux
+
+No servidor Debian, verificar se já existe uma chave Ed25519:
+
+```bash
+ls -la ~/.ssh/
+```
+
+Se ainda não existir, criar uma:
+
+```bash
+ssh-keygen -t ed25519
+```
+
+A chave privada permanece no servidor Linux. Somente a chave pública (`id_ed25519.pub`) deve ser instalada no Windows.
+
+### 4.2. Arquivo de chaves para administradores do Windows
+
+Quando o usuário remoto pertence ao grupo de administradores e o arquivo `sshd_config` contém a regra:
+
+```text
+Match Group administrators
+    AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys
+```
+
+o OpenSSH utiliza o arquivo:
+
+```text
+C:\ProgramData\ssh\administrators_authorized_keys
+```
+
+Nesse cenário, a chave pública do Linux deve ser colocada nesse arquivo, uma linha por chave.
+
+No PowerShell executado como Administrador, ajustar as permissões:
+
+```powershell
+icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r
+icacls C:\ProgramData\ssh\administrators_authorized_keys /grant "*S-1-5-32-544:F"
+icacls C:\ProgramData\ssh\administrators_authorized_keys /grant "*S-1-5-18:F"
+
+Restart-Service sshd
+```
+
+Os SIDs representam o grupo Administradores e a conta SYSTEM, respectivamente. O uso dos SIDs evita dependência do idioma do Windows.
+
+### 4.3. Verificação da identidade do servidor
+
+Na primeira conexão, o SSH apresenta a identificação (fingerprint) do servidor remoto. Antes de aceitá-la, conferir o fingerprint diretamente no Windows:
+
+```powershell
+ssh-keygen -lf C:\ProgramData\ssh\ssh_host_ed25519_key.pub
+```
+
+Se o servidor for reinstalado ou suas chaves de host forem renovadas, o cliente Linux poderá avisar que a identificação mudou. Depois de confirmar o novo fingerprint por um canal confiável, remover apenas o registro antigo correspondente:
+
+```bash
+ssh-keygen -f ~/.ssh/known_hosts -R NOME_OU_IP_DO_WINDOWS
+```
+
+Reconectar e aceitar a nova identificação somente após a conferência.
+
+### 4.4. Testes de conexão e transferência
+
+Testar a conexão sem senha:
+
+```bash
+ssh USUARIO_WINDOWS@HOST_WINDOWS
+```
+
+Testar o envio de um arquivo:
+
+```bash
+echo "Teste de transferencia" > /tmp/teste_ssh.txt
+scp /tmp/teste_ssh.txt USUARIO_WINDOWS@HOST_WINDOWS:"E:/backup/diretorio/"
+```
+
+No Windows, verificar o conteúdo do arquivo recebido:
+
+```powershell
+Get-Content E:\backup\diretorio\teste_ssh.txt
+```
+
+A sintaxe do caminho remoto deve ser confirmada no ambiente Windows utilizado.
+
+## 5. Script de backup
+
+O exemplo disponibilizado em [scripts/backup_getarsab.sh.example](scripts/backup_getarsab.sh.example) demonstra a rotina implementada, com valores de ambiente substituíveis. Ele não contém senhas nem endereços particulares.
+
+Principais cuidados implementados:
+
+- nome de arquivo com data e hora até os segundos, reduzindo o risco de colisão;
+- verificação do retorno do `mysqldump`;
+- verificação da compactação;
+- teste de leitura da estrutura TAR.GZ;
+- remoção do SQL somente depois da compactação validada;
+- preservação do arquivo compactado local quando o SCP falha;
+- limpeza de backups antigos somente depois da transferência bem-sucedida.
+
+A verificação `tar -tzf` confirma que o arquivo compactado pode ser lido e que sua estrutura TAR é válida. Ela não substitui uma restauração de teste do banco.
+
+## 6. Agendamento com cron
+
+No ambiente original, o cron pertence ao usuário que executa o backup, não ao root.
+
+Exemplo de entrada para executar no início de cada hora:
+
+```cron
+0 * * * * /usr/local/sbin/backup_getarsab.sh >> /home/USUARIO/backup/backup.log 2>&1
+```
+
+O redirecionamento `>>` acrescenta as mensagens ao arquivo de log. O trecho `2>&1` envia também as mensagens de erro para o mesmo log.
+
+Consultar a agenda:
+
+```bash
+crontab -l
+```
+
+A rotina de retenção do exemplo remove arquivos TAR.GZ com mais de 15 dias, usando o critério `find -mtime +15`.
+
+## 7. Testes realizados
+
+Durante a implantação foram realizados os seguintes testes:
+
+- autenticação manual do usuário do banco MariaDB;
+- autenticação do cliente MariaDB por meio do arquivo `.my.cnf`;
+- geração de um dump com `mysqldump`;
+- conexão SSH do Debian para o Windows sem solicitação de senha;
+- transferência de arquivo de teste por SCP;
+- execução manual do script completo;
+- confirmação do envio do arquivo compactado ao destino Windows;
+- confirmação de que uma falha de transferência preserva o arquivo compactado local.
+
+### Problemas encontrados e soluções
+
+| Problema | Causa / solução |
+|---|---|
+| MariaDB recusava a senha do arquivo de opções | A senha continha caractere especial; foi necessário delimitá-la corretamente por aspas duplas no arquivo de opções. |
+| SSH avisava que a identificação do host havia mudado | O Windows havia sido reinstalado e possuía novas chaves de host. O fingerprint foi conferido diretamente no Windows antes de atualizar `known_hosts`. |
+| A chave pública não era usada para o usuário administrador | A configuração `Match Group administrators` direcionava o OpenSSH para `administrators_authorized_keys`. A chave foi instalada nesse arquivo e as ACLs foram ajustadas. |
+| SCP recusava a identificação do host pelo IP | O registro antigo do IP ainda estava em `known_hosts`; ele foi removido após conferir o fingerprint atual. |
+
+## 8. Segurança e limitações
+
+- Não publicar arquivos `.my.cnf`, senhas, chaves privadas, dumps SQL ou backups.
+- Proteger o arquivo de credenciais com permissão `600`.
+- Não desativar a verificação de identidade do SSH para contornar avisos de host key.
+- Manter cópias de backup em local distinto do servidor de produção.
+- A transferência SCP bem-sucedida confirma o término da cópia, mas a rotina atual ainda não compara o conteúdo local e remoto por checksum.
+- O procedimento documentado ainda precisa ser complementado por testes periódicos de restauração.
+
+## 9. Melhorias futuras
+
+- Implementar comparação SHA-256 entre o arquivo local e o arquivo recebido no Windows.
+- Registrar e alertar falhas de backup.
+- Realizar testes periódicos de restauração em ambiente separado.
+- Avaliar cópia adicional em outro equipamento ou local físico.
+
+**Status do SHA-256:** melhoria planejada; ainda não implementada nesta versão.
+
+## 10. Conclusão
+
+O laboratório resultou em uma rotina automatizada de exportação do MariaDB no Debian, compactação, transferência autenticada por chave pública para um computador Windows e retenção de arquivos antigos.
+
+Além da automação, o desenvolvimento permitiu praticar administração Linux, permissões de arquivos, MariaDB, Bash, cron, OpenSSH, SCP e diagnóstico de autenticação em ambientes Linux e Windows.
