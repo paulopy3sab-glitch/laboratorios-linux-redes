@@ -29,6 +29,8 @@ Consulte o artigo completo publicado no Blog:
 [Aplicação PHP do WSL2 para rede local](https://programadorbasic.blogspot.com/2026/12/aplicacao-php-do-wsl2-para-rede-local.html)
 
 ## 5. Evidências dos testes
+### Visão completa do cenário
+![Visao completa do cenario](imagens/Aplicação-Bidu-completo.jpg)
 
 ### Acesso pela rede local
 
