@@ -25,7 +25,24 @@ Publicação de uma aplicação PHP executada no Debian 13 através do WSL2, per
 - Firewall do Windows
 - Tailscale
 
+**Documentação:** [Laboratório 01 — Aplicação PHP do WSL2 para rede local](wsl2-rede-local/README.md)
+
 **Artigo completo:** [Aplicação PHP do WSL2 para rede local](https://programadorbasic.blogspot.com/2026/12/aplicacao-php-do-wsl2-para-rede-local.html)
+
+### 2. Backup automatizado do MariaDB entre Linux e Windows
+
+Rotina de backup de banco MariaDB em Debian 13, com compactação, autenticação SSH por chave pública, transferência SCP para Windows e retenção de cópias locais.
+
+**Tecnologias utilizadas:**
+- Debian 13
+- MariaDB
+- Bash e cron
+- OpenSSH e SCP
+- Windows 10
+
+**Documentação:** [Laboratório 02 — Backup automatizado do MariaDB](backup-mariadb-linux-windows/README.md)
+
+**Status:** documentação técnica inicial publicada. Verificação de integridade por SHA-256 e testes de restauração permanecem como melhorias futuras.
 
 ## Autor
 
