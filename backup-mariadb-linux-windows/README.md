@@ -251,7 +251,7 @@ Após iniciar o serviço, as tentativas de transferência passaram a apresentar:
 Host key verification failed
 ```
 
-O PERGAMO ainda não possuía o registro correspondente ao endereço IP `10.1.3.4` no arquivo `known_hosts`.
+O PERGAMO ainda não possuía o registro correspondente ao endereço IP `IP_DO_WINDOWS` no arquivo `known_hosts`.
 
 Antes de aceitar a nova identificação, foi comparada a impressão digital (fingerprint) da chave ED25519 apresentada pelo Windows com a obtida diretamente no servidor.
 
@@ -271,14 +271,25 @@ Esse comportamento é importante porque impede que uma indisponibilidade tempor�
 
 A transferência foi testada separadamente após a correção da conexão. A validação completa da rotina periódica após essa correção deve ser acompanhada pelos registros de execução do cron.
 
-## 8. Segurança e limitações....
+## 8. Segurança e limitações
 
-- Não publicar arquivos `.my.cnf`, senhas, chaves privadas, dumps SQL ou backups.
-- Proteger o arquivo de credenciais com permissão `600`.
-- Não desativar a verificação de identidade do SSH para contornar avisos de host key.
+A rotina foi desenvolvida considerando alguns cuidados para proteger as credenciais, os arquivos de backup e a comunicação entre os equipamentos.
+
+### 8.1. Cuidados de segurança
+
+- Não publicar arquivos `.my.cnf`, senhas, chaves privadas, dumps SQL ou arquivos de backup no GitHub.
+- Proteger o arquivo de credenciais MariaDB com permissão `600`, restringindo seu acesso ao usuário responsável pela execução.
+- Manter a chave privada SSH exclusivamente no servidor Linux. Somente a chave pública deve ser instalada no Windows.
+- Não desativar a verificação da identidade do servidor SSH para contornar problemas de autenticação.
 - Manter cópias de backup em local distinto do servidor de produção.
-- A transferência SCP bem-sucedida confirma o término da cópia, mas a rotina atual ainda não compara o conteúdo local e remoto por checksum.
-- O procedimento documentado ainda precisa ser complementado por testes periódicos de restauração.
+
+### 8.2. Limitações da solução
+
+- A transferência SCP confirma que o comando de cópia foi concluído, mas não garante, isoladamente, a integridade do conteúdo recebido.
+- A rotina ainda não realiza comparação de checksums entre o arquivo local e a cópia no Windows.
+- A verificação com `tar -tzf` confirma a legibilidade e a estrutura do arquivo compactado, mas não comprova que o banco de dados poderá ser restaurado.
+- Ainda não foram realizados testes de restauração em ambiente separado.
+- A retenção automática está configurada somente no armazenamento local do PERGAMO. O Windows não possui uma política automática de exclusão dos backups antigos neste laboratório.
 
 ## 9. Melhorias futuras
 
