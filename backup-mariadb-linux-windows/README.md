@@ -213,27 +213,63 @@ O script também realiza a limpeza dos backups locais com mais de 15 dias, mas s
 
 **Importante:** essa política de retenção é aplicada no PERGAMO. Os arquivos transferidos para o Windows permanecem armazenados no destino, sem uma rotina automática de exclusão configurada neste laboratório.
 
-## 7. Testes realizados
+## 7. Testes realizados e problemas encontrados
 
-Durante a implantação foram realizados os seguintes testes:
+Durante a implantação, foram realizados testes para verificar a geração dos backups, a comunicação entre Linux e Windows e o funcionamento da transferência por SSH/SCP.
 
-- autenticação manual do usuário do banco MariaDB;
-- autenticação do cliente MariaDB por meio do arquivo `.my.cnf`;
-- geração de um dump com `mysqldump`;
-- conexão SSH do Debian para o Windows sem solicitação de senha;
-- transferência de arquivo de teste por SCP;
-- execução manual do script completo;
-- confirmação do envio do arquivo compactado ao destino Windows;
-- confirmação de que uma falha de transferência preserva o arquivo compactado local.
+### 7.1. Testes realizados
 
-### Problemas encontrados e soluções
-
-| Problema | Causa / solução |
+| Teste | Resultado |
 |---|---|
-| MariaDB recusava a senha do arquivo de opções | A senha continha caractere especial; foi necessário delimitá-la corretamente por aspas duplas no arquivo de opções. |
-| SSH avisava que a identificação do host havia mudado | O Windows havia sido reinstalado e possuía novas chaves de host. O fingerprint foi conferido diretamente no Windows antes de atualizar `known_hosts`. |
-| A chave pública não era usada para o usuário administrador | A configuração `Match Group administrators` direcionava o OpenSSH para `administrators_authorized_keys`. A chave foi instalada nesse arquivo e as ACLs foram ajustadas. |
-| SCP recusava a identificação do host pelo IP | O registro antigo do IP ainda estava em `known_hosts`; ele foi removido após conferir o fingerprint atual. |
+| Geração do dump do MariaDB | Executado |
+| Compactação no formato TAR.GZ | Executada |
+| Verificação da estrutura do arquivo compactado com `tar -tzf` | Executada |
+| Preservação do backup local após falha na transferência | Confirmada |
+| Instalação do OpenSSH Server no Windows | Confirmada |
+| Configuração do serviço `sshd` para inicialização automática | Realizada |
+| Conexão SSH do PERGAMO para o TOBI por hostname e IP | Testada sem solicitação de senha |
+| Transferência de arquivo de teste por SCP | Concluída |
+| Verificação do arquivo recebido no Windows | Confirmada |
+
+### 7.2. Problemas encontrados
+
+**Problema 1 — Conexão recusada**
+
+Inicialmente, as tentativas de conexão apresentaram a mensagem:
+
+```text
+Connection refused
+```
+
+O serviço OpenSSH Server (`sshd`) no Windows não estava em execução. O serviço foi iniciado e configurado para inicialização automática.
+
+**Problema 2 — Falha na verificação da identidade do servidor**
+
+Após iniciar o serviço, as tentativas de transferência passaram a apresentar:
+
+```text
+Host key verification failed
+```
+
+O PERGAMO ainda não possuía o registro correspondente ao endereço IP `10.1.3.4` no arquivo `known_hosts`.
+
+Antes de aceitar a nova identificação, foi comparada a impressão digital (fingerprint) da chave ED25519 apresentada pelo Windows com a obtida diretamente no servidor.
+
+Após confirmar que eram iguais, a identidade do TOBI foi aceita e registrada.
+
+**Problema 3 — Validação da transferência**
+
+Com a conexão SSH estabelecida, foi realizado um teste independente utilizando SCP para transferir o arquivo `/etc/hostname` do PERGAMO para o diretório de backup do Windows.
+
+O arquivo foi recebido corretamente, confirmando a comunicação e a permissão de gravação no destino.
+
+### 7.3. Comportamento em caso de falha
+
+Durante o período em que a transferência não estava funcionando, os backups continuaram sendo gerados e preservados no armazenamento local do PERGAMO.
+
+Esse comportamento é importante porque impede que uma indisponibilidade temporária do Windows ou da conexão SSH provoque a perda imediata das cópias locais.
+
+A transferência foi testada separadamente após a correção da conexão. A validação completa da rotina periódica após essa correção deve ser acompanhada pelos registros de execução do cron.
 
 ## 8. Segurança e limitações
 
