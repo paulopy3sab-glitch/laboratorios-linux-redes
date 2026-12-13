@@ -293,15 +293,34 @@ A rotina foi desenvolvida considerando alguns cuidados para proteger as credenci
 
 ## 9. Melhorias futuras
 
-- Implementar comparação SHA-256 entre o arquivo local e o arquivo recebido no Windows.
-- Registrar e alertar falhas de backup.
-- Realizar testes periódicos de restauração em ambiente separado.
-- Avaliar cópia adicional em outro equipamento ou local físico.
+Embora a rotina de backup esteja automatizada, existem melhorias que podem ampliar a segurança, a capacidade de diagnóstico e a confiabilidade do processo.
 
-**Status do SHA-256:** melhoria planejada; ainda não implementada nesta versão.
+As próximas evoluções planejadas são:
+
+1. **Verificação de integridade com SHA-256:** calcular o checksum do arquivo no PERGAMO e compará-lo com o arquivo recebido no Windows.
+2. **Notificação de falhas:** implementar um mecanismo de alerta quando ocorrerem erros na geração, compactação ou transferência dos backups.
+3. **Testes periódicos de restauração:** realizar a recuperação do banco em ambiente separado, verificando se os arquivos permitem reconstruir os dados.
+4. **Cópia adicional:** avaliar o armazenamento de uma segunda cópia em outro equipamento ou local físico.
+
+**Status:** as melhorias acima ainda não foram implementadas nesta versão do laboratório. O SHA-256 e os testes de restauração permanecem como atividades futuras.
 
 ## 10. Conclusão
 
-O laboratório resultou em uma rotina automatizada de exportação do MariaDB no Debian, compactação, transferência autenticada por chave pública para um computador Windows e retenção de arquivos antigos.
+Este laboratório resultou no desenvolvimento e na implantação de uma rotina automatizada de backup do MariaDB, executada em um servidor Debian 13, com armazenamento local e transferência de cópias para um computador Windows 10.
 
-Além da automação, o desenvolvimento permitiu praticar administração Linux, permissões de arquivos, MariaDB, Bash, cron, OpenSSH, SCP e diagnóstico de autenticação em ambientes Linux e Windows.
+A solução utiliza Bash, `mysqldump`, TAR.GZ, cron, OpenSSH e SCP, com autenticação por chave pública Ed25519.
+
+Além da automação, o desenvolvimento permitiu praticar conceitos importantes de administração de infraestrutura Linux e integração entre sistemas operacionais, incluindo:
+
+- Gerenciamento de permissões e credenciais.
+- Administração de banco de dados MariaDB.
+- Desenvolvimento de scripts Bash.
+- Agendamento de tarefas com cron.
+- Configuração de SSH e autenticação por chave pública.
+- Transferência segura de arquivos entre Linux e Windows.
+- Diagnóstico de falhas de conexão e autenticação.
+- Organização e documentação de procedimentos técnicos.
+
+O laboratório também evidenciou a importância de preservar cópias locais em caso de falha na transferência e de complementar a verificação dos arquivos com testes de integridade e restauração.
+
+A experiência serviu como exercício prático de administração de sistemas e infraestrutura, além de produzir uma solução que pode ser aprimorada continuamente.
