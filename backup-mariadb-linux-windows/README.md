@@ -271,7 +271,7 @@ Esse comportamento é importante porque impede que uma indisponibilidade tempor�
 
 A transferência foi testada separadamente após a correção da conexão. A validação completa da rotina periódica após essa correção deve ser acompanhada pelos registros de execução do cron.
 
-## 8. Segurança e limitações
+## 8. Segurança e limitações....
 
 - Não publicar arquivos `.my.cnf`, senhas, chaves privadas, dumps SQL ou backups.
 - Proteger o arquivo de credenciais com permissão `600`.
