@@ -164,19 +164,33 @@ A sintaxe do caminho remoto deve ser confirmada no ambiente Windows utilizado.
 
 ## 5. Script de backup
 
-O exemplo disponibilizado em [scripts/backup_getarsab.sh.example](scripts/backup_getarsab.sh.example) demonstra a rotina implementada, com valores de ambiente substituíveis. Ele não contém senhas nem endereços particulares.
+## 5. Script de backup
 
-Principais cuidados implementados:
+O script utilizado neste laboratório foi desenvolvido em Bash e instalado no servidor PERGAMO no seguinte caminho:
 
-- nome de arquivo com data e hora até os segundos, reduzindo o risco de colisão;
-- verificação do retorno do `mysqldump`;
-- verificação da compactação;
-- teste de leitura da estrutura TAR.GZ;
-- remoção do SQL somente depois da compactação validada;
-- preservação do arquivo compactado local quando o SCP falha;
-- limpeza de backups antigos somente depois da transferência bem-sucedida.
+```text
+/usr/local/sbin/backup_getarsab.sh
+```
 
-A verificação `tar -tzf` confirma que o arquivo compactado pode ser lido e que sua estrutura TAR é válida. Ela não substitui uma restauração de teste do banco.
+Para publicação no GitHub, foi disponibilizado um modelo genérico, sem credenciais ou informações particulares do ambiente:
+
+[`scripts/backup_mariadb.sh.example`](scripts/backup_mariadb.sh.example)
+
+O arquivo publicado é um exemplo de referência. Ele utiliza valores fictícios que devem ser substituídos antes de qualquer utilização. Não é uma cópia necessariamente idêntica ao script instalado no servidor de produção.
+
+Principais etapas da rotina:
+
+1. Geração do dump do banco MariaDB com `mysqldump`.
+2. Compactação do arquivo SQL no formato TAR.GZ.
+3. Verificação da estrutura do arquivo compactado com `tar -tzf`.
+4. Remoção do arquivo SQL temporário após a compactação validada.
+5. Transferência do arquivo compactado para o Windows por SCP.
+6. Preservação do backup local caso a transferência falhe.
+7. Remoção dos backups locais com mais de 15 dias, somente após uma transferência bem-sucedida.
+
+O script registra as etapas executadas e as falhas encontradas em seu arquivo de log.
+
+**Observação:** a verificação com `tar -tzf` confirma que o arquivo compactado pode ser lido e que sua estrutura TAR é válida. Ela não comprova, por si só, que o banco de dados poderá ser restaurado. Para isso, são necessários testes específicos de restauração.
 
 ## 6. Agendamento com cron
 
