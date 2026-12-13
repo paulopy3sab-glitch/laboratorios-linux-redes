@@ -164,8 +164,6 @@ A sintaxe do caminho remoto deve ser confirmada no ambiente Windows utilizado.
 
 ## 5. Script de backup
 
-## 5. Script de backup
-
 O script utilizado neste laboratório foi desenvolvido em Bash e instalado no servidor PERGAMO no seguinte caminho:
 
 ```text
