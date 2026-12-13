@@ -189,26 +189,29 @@ Principais etapas da rotina:
 O script registra as etapas executadas e as falhas encontradas em seu arquivo de log.
 
 **Observação:** a verificação com `tar -tzf` confirma que o arquivo compactado pode ser lido e que sua estrutura TAR é válida. Ela não comprova, por si só, que o banco de dados poderá ser restaurado. Para isso, são necessários testes específicos de restauração.
-
+Publicação do experimento: Backup Automatizado no GitHub. 
+ 
 ## 6. Agendamento com cron
 
-No ambiente original, o cron pertence ao usuário que executa o backup, não ao root.
+No PERGAMO, o agendamento foi configurado no `crontab` do usuário `pregis`, responsável pela execução da rotina de backup.
 
-Exemplo de entrada para executar no início de cada hora:
+A entrada utilizada executa o script no início de cada hora:
 
 ```cron
-0 * * * * /usr/local/sbin/backup_getarsab.sh >> /home/USUARIO/backup/backup.log 2>&1
+0 * * * * /usr/local/sbin/backup_getarsab.sh >> /home/pregis/backup/backup.log 2>&1
 ```
 
-O redirecionamento `>>` acrescenta as mensagens ao arquivo de log. O trecho `2>&1` envia também as mensagens de erro para o mesmo log.
+O redirecionamento `>>` acrescenta as mensagens ao arquivo de log, preservando os registros anteriores. O trecho `2>&1` envia também as mensagens de erro para o mesmo arquivo.
 
-Consultar a agenda:
+Para consultar os agendamentos do usuário:
 
 ```bash
 crontab -l
 ```
 
-A rotina de retenção do exemplo remove arquivos TAR.GZ com mais de 15 dias, usando o critério `find -mtime +15`.
+O script também realiza a limpeza dos backups locais com mais de 15 dias, mas somente após uma transferência bem-sucedida para o Windows.
+
+**Importante:** essa política de retenção é aplicada no PERGAMO. Os arquivos transferidos para o Windows permanecem armazenados no destino, sem uma rotina automática de exclusão configurada neste laboratório.
 
 ## 7. Testes realizados
 
