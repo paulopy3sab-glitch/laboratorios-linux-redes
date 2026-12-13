@@ -189,7 +189,6 @@ Principais etapas da rotina:
 O script registra as etapas executadas e as falhas encontradas em seu arquivo de log.
 
 **Observação:** a verificação com `tar -tzf` confirma que o arquivo compactado pode ser lido e que sua estrutura TAR é válida. Ela não comprova, por si só, que o banco de dados poderá ser restaurado. Para isso, são necessários testes específicos de restauração.
-Publicação do experimento: Backup Automatizado no GitHub. 
  
 ## 6. Agendamento com cron
 
@@ -227,7 +226,7 @@ Durante a implantação, foram realizados testes para verificar a geração dos 
 | Preservação do backup local após falha na transferência | Confirmada |
 | Instalação do OpenSSH Server no Windows | Confirmada |
 | Configuração do serviço `sshd` para inicialização automática | Realizada |
-| Conexão SSH do PERGAMO para o TOBI por hostname e IP | Testada sem solicitação de senha |
+| Conexão SSH do PERGAMO para o TOBI por hostname e IP | Testada com autenticação por chave pública, sem solicitação de senha. |
 | Transferência de arquivo de teste por SCP | Concluída |
 | Verificação do arquivo recebido no Windows | Confirmada |
 
@@ -241,7 +240,7 @@ Inicialmente, as tentativas de conexão apresentaram a mensagem:
 Connection refused
 ```
 
-O serviço OpenSSH Server (`sshd`) no Windows não estava em execução. O serviço foi iniciado e configurado para inicialização automática.
+O serviço OpenSSH Server (sshd) no Windows não estava em execução quando foi verificado. Ele foi iniciado e configurado para inicialização automática, restabelecendo a disponibilidade do serviço.
 
 **Problema 2 — Falha na verificação da identidade do servidor**
 
