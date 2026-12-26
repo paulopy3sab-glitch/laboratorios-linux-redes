@@ -1,0 +1,9 @@
+Teste de conectividade após bloqueio automático
+Origem: PC-04 (10.0.0.20)
+Destino: SERVER-01 (192.168.66.10)
+
+Comando:
+nmap -sS -Pn -p 80 192.168.66.10
+
+Resultado:
+80/tcp filtered http

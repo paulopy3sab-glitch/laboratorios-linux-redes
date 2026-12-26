@@ -1,0 +1,10 @@
+Time: 12/21-22:31:00.820916 
+event_ref: 0
+10.0.0.20 -> 192.168.66.10 (portscan) TCP Filtered Portscan
+Priority Count: 0
+Connection Count: 200
+IP Count: 1
+Scanner IP Range: 10.0.0.20:10.0.0.20
+Port/Proto Count: 199
+Port/Proto Range: 1:100
+

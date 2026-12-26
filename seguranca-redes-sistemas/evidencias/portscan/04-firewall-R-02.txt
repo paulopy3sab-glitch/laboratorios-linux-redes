@@ -1,0 +1,6 @@
+Chain FORWARD (policy DROP 0 packets, 0 bytes)
+num   pkts bytes target     prot opt in     out     source               destination         
+1       30  3548 ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+2        0     0 ACCEPT     all  --  eth1   eth0    192.168.66.0/27      172.27.66.32/29      ctstate NEW
+3        0     0 ACCEPT     all  --  eth0   eth1    172.27.66.32/29      192.168.66.0/27      ctstate NEW
+4       26  1430 ACCEPT     all  --  eth1   eth0    192.168.66.0/27      0.0.0.0/0            ctstate NEW
